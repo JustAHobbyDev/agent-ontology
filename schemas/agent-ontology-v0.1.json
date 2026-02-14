@@ -1,0 +1,708 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.org/agent-ontology/schemas/agent-ontology-v0.1.json",
+  "title": "Agent Ontology v0.1",
+  "description": "A minimal, implementation-first ontology for LLM-powered agent systems.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "ontologyVersion",
+    "documentId",
+    "createdAt",
+    "entities"
+  ],
+  "properties": {
+    "ontologyVersion": {
+      "type": "string",
+      "const": "0.1.0"
+    },
+    "documentId": {
+      "$ref": "#/$defs/id"
+    },
+    "createdAt": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "entities": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/entity"
+      }
+    }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9._:-]{2,127}$"
+    },
+    "entityType": {
+      "type": "string",
+      "enum": [
+        "Agent",
+        "Task",
+        "Goal",
+        "Plan",
+        "PlanStep",
+        "Action",
+        "Constraint",
+        "Policy",
+        "Memory",
+        "Artifact",
+        "Observation",
+        "OpenQuestion",
+        "Assumption",
+        "Risk"
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "proposed",
+        "active",
+        "blocked",
+        "completed",
+        "failed",
+        "archived"
+      ]
+    },
+    "tag": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "idRef": {
+      "type": "string",
+      "pattern": "^[a-zA-Z][a-zA-Z0-9._:-]{2,127}$"
+    },
+    "timestamp": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "capturedAt",
+        "sourceType",
+        "source"
+      ],
+      "properties": {
+        "capturedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": [
+            "human",
+            "agent",
+            "tool",
+            "system",
+            "external"
+          ]
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 256
+        },
+        "sourceRef": {
+          "$ref": "#/$defs/idRef"
+        },
+        "checksum": {
+          "type": "string",
+          "pattern": "^[a-fA-F0-9]{32,128}$"
+        }
+      }
+    },
+    "baseEntity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "title",
+        "status",
+        "createdAt"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "$ref": "#/$defs/entityType"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 5000
+        },
+        "status": {
+          "$ref": "#/$defs/status"
+        },
+        "createdAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "updatedAt": {
+          "$ref": "#/$defs/timestamp"
+        },
+        "ownerRef": {
+          "$ref": "#/$defs/idRef"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/tag"
+          },
+          "uniqueItems": true
+        },
+        "dependsOn": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/idRef"
+          },
+          "uniqueItems": true
+        }
+      }
+    },
+    "agent": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "role"
+          ],
+          "properties": {
+            "type": {
+              "const": "Agent"
+            },
+            "role": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 120
+            },
+            "capabilities": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 120
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      ]
+    },
+    "task": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "goalRef",
+            "assigneeRef"
+          ],
+          "properties": {
+            "type": {
+              "const": "Task"
+            },
+            "goalRef": {
+              "$ref": "#/$defs/idRef"
+            },
+            "assigneeRef": {
+              "$ref": "#/$defs/idRef"
+            },
+            "priority": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high",
+                "critical"
+              ]
+            },
+            "dueAt": {
+              "$ref": "#/$defs/timestamp"
+            }
+          }
+        }
+      ]
+    },
+    "goal": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "successCriteria"
+          ],
+          "properties": {
+            "type": {
+              "const": "Goal"
+            },
+            "successCriteria": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 300
+              }
+            }
+          }
+        }
+      ]
+    },
+    "plan": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "taskRef",
+            "stepRefs"
+          ],
+          "properties": {
+            "type": {
+              "const": "Plan"
+            },
+            "taskRef": {
+              "$ref": "#/$defs/idRef"
+            },
+            "stepRefs": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/idRef"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      ]
+    },
+    "planStep": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "planRef",
+            "sequence",
+            "actionRef"
+          ],
+          "properties": {
+            "type": {
+              "const": "PlanStep"
+            },
+            "planRef": {
+              "$ref": "#/$defs/idRef"
+            },
+            "sequence": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "actionRef": {
+              "$ref": "#/$defs/idRef"
+            }
+          }
+        }
+      ]
+    },
+    "action": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "actorRef",
+            "kind"
+          ],
+          "properties": {
+            "type": {
+              "const": "Action"
+            },
+            "actorRef": {
+              "$ref": "#/$defs/idRef"
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "think",
+                "tool_call",
+                "write_artifact",
+                "communicate",
+                "control_flow"
+              ]
+            },
+            "inputArtifactRefs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/idRef"
+              },
+              "uniqueItems": true
+            },
+            "outputArtifactRefs": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/idRef"
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      ]
+    },
+    "constraint": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "scope",
+            "rule"
+          ],
+          "properties": {
+            "type": {
+              "const": "Constraint"
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "task",
+                "plan",
+                "action",
+                "agent",
+                "system"
+              ]
+            },
+            "rule": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      ]
+    },
+    "policy": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "policyType",
+            "statement"
+          ],
+          "properties": {
+            "type": {
+              "const": "Policy"
+            },
+            "policyType": {
+              "type": "string",
+              "enum": [
+                "safety",
+                "quality",
+                "compliance",
+                "operational"
+              ]
+            },
+            "statement": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            }
+          }
+        }
+      ]
+    },
+    "memory": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "memoryType",
+            "content",
+            "provenance"
+          ],
+          "properties": {
+            "type": {
+              "const": "Memory"
+            },
+            "memoryType": {
+              "type": "string",
+              "enum": [
+                "episodic",
+                "semantic",
+                "procedural",
+                "working"
+              ]
+            },
+            "content": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provenance": {
+              "$ref": "#/$defs/provenance"
+            }
+          }
+        }
+      ]
+    },
+    "artifact": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "artifactType",
+            "uri",
+            "provenance"
+          ],
+          "properties": {
+            "type": {
+              "const": "Artifact"
+            },
+            "artifactType": {
+              "type": "string",
+              "enum": [
+                "text",
+                "code",
+                "dataset",
+                "log",
+                "report",
+                "other"
+              ]
+            },
+            "uri": {
+              "type": "string",
+              "format": "uri-reference",
+              "minLength": 1
+            },
+            "mimeType": {
+              "type": "string",
+              "pattern": "^[a-zA-Z0-9.+-]+/[a-zA-Z0-9.+-]+$"
+            },
+            "provenance": {
+              "$ref": "#/$defs/provenance"
+            }
+          }
+        }
+      ]
+    },
+    "observation": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "observedAt",
+            "content",
+            "provenance"
+          ],
+          "properties": {
+            "type": {
+              "const": "Observation"
+            },
+            "observedAt": {
+              "$ref": "#/$defs/timestamp"
+            },
+            "content": {
+              "type": "string",
+              "minLength": 1
+            },
+            "provenance": {
+              "$ref": "#/$defs/provenance"
+            }
+          }
+        }
+      ]
+    },
+    "openQuestion": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "question"
+          ],
+          "properties": {
+            "type": {
+              "const": "OpenQuestion"
+            },
+            "question": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000
+            }
+          }
+        }
+      ]
+    },
+    "assumption": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "statement",
+            "confidence"
+          ],
+          "properties": {
+            "type": {
+              "const": "Assumption"
+            },
+            "statement": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "confidence": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 1
+            }
+          }
+        }
+      ]
+    },
+    "risk": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/baseEntity"
+        },
+        {
+          "type": "object",
+          "required": [
+            "type",
+            "statement",
+            "likelihood",
+            "impact"
+          ],
+          "properties": {
+            "type": {
+              "const": "Risk"
+            },
+            "statement": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 2000
+            },
+            "likelihood": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "impact": {
+              "type": "string",
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "mitigation": {
+              "type": "string",
+              "maxLength": 2000
+            }
+          }
+        }
+      ]
+    },
+    "entity": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/agent"
+        },
+        {
+          "$ref": "#/$defs/task"
+        },
+        {
+          "$ref": "#/$defs/goal"
+        },
+        {
+          "$ref": "#/$defs/plan"
+        },
+        {
+          "$ref": "#/$defs/planStep"
+        },
+        {
+          "$ref": "#/$defs/action"
+        },
+        {
+          "$ref": "#/$defs/constraint"
+        },
+        {
+          "$ref": "#/$defs/policy"
+        },
+        {
+          "$ref": "#/$defs/memory"
+        },
+        {
+          "$ref": "#/$defs/artifact"
+        },
+        {
+          "$ref": "#/$defs/observation"
+        },
+        {
+          "$ref": "#/$defs/openQuestion"
+        },
+        {
+          "$ref": "#/$defs/assumption"
+        },
+        {
+          "$ref": "#/$defs/risk"
+        }
+      ]
+    }
+  }
+}
+
